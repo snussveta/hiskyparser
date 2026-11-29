@@ -9,7 +9,7 @@ from typing import Optional, List, Dict, Any
 
 from fastapi import FastAPI, HTTPException, Query, status
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import HTMLResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -22,6 +22,7 @@ from database import (
     delete_subscription,
     get_price_history,
 )
+from frontend import HTML_PAGE, JS_CODE, CSS_CODE
 from hisky_scraper import fetch_flight_price, normalize_date
 
 logger = logging.getLogger(__name__)
@@ -43,30 +44,29 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Mount static assets
+# Mount static folder if it exists
 if STATIC_DIR.exists():
     app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
 
-class CreateSubscriptionRequest(BaseModel):
-    user_id: int
-    username: Optional[str] = None
-    first_name: Optional[str] = None
-    origin: str = Field(..., min_length=3, max_length=4)
-    destination: str = Field(..., min_length=3, max_length=4)
-    departure_date: str
-    return_date: Optional[str] = None
-    currency: str = "EUR"
-    interval_minutes: int = Field(default=60, ge=10, le=1440)
-
-
-@app.get("/")
+@app.get("/", response_class=HTMLResponse)
 async def root():
-    """Serves the main Mini App HTML page."""
-    index_file = STATIC_DIR / "index.html"
-    if index_file.exists():
-        return FileResponse(str(index_file))
-    return {"message": "HiSky Tracker API is running"}
+    """Serves the self-contained Mini App HTML interface."""
+    return HTMLResponse(content=HTML_PAGE, status_code=200)
+
+
+@app.get("/app.js")
+@app.get("/static/app.js")
+async def get_app_js():
+    """Serves app.js client script."""
+    return Response(content=JS_CODE, media_type="application/javascript")
+
+
+@app.get("/style.css")
+@app.get("/static/style.css")
+async def get_style_css():
+    """Serves style.css stylesheet."""
+    return Response(content=CSS_CODE, media_type="text/css")
 
 
 @app.get("/api/health")
@@ -111,6 +111,18 @@ async def list_subscriptions(user_id: int = Query(...)):
     """Lists all active and past subscriptions for a given Telegram user."""
     subs = await get_user_subscriptions(user_id)
     return subs
+
+
+class CreateSubscriptionRequest(BaseModel):
+    user_id: int
+    username: Optional[str] = None
+    first_name: Optional[str] = None
+    origin: str = Field(..., min_length=3, max_length=4)
+    destination: str = Field(..., min_length=3, max_length=4)
+    departure_date: str
+    return_date: Optional[str] = None
+    currency: str = "EUR"
+    interval_minutes: int = Field(default=60, ge=10, le=1440)
 
 
 @app.post("/api/subscriptions", status_code=status.HTTP_201_CREATED)
