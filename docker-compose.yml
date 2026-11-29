@@ -1,0 +1,17 @@
+version: '3.8'
+
+services:
+  hisky-tracker:
+    build: .
+    container_name: hisky-price-tracker
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      - BOT_TOKEN=${BOT_TOKEN}
+      - WEBAPP_URL=${WEBAPP_URL}
+      - HOST=0.0.0.0
+      - PORT=8000
+      - DB_PATH=/app/data/hisky.db
+    volumes:
+      - ./data:/app/data

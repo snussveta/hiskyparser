@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: hisky-price-tracker
+    runtime: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: python main.py
+    plan: free
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: BOT_TOKEN
+        sync: false
+      - key: WEBAPP_URL
+        sync: false
+      - key: HOST
+        value: 0.0.0.0
+      - key: PORT
+        value: 10000
+      - key: DB_PATH
+        value: /var/data/hisky.db
+    disk:
+      name: hisky-data
+      mountPath: /var/data
+      sizeGB: 1
